@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prendre RDV — Pixel Flow</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+<link rel="icon" href="p.png" type="image/png">
+</head>
+<body>
+<header class="hero">
+  <nav>
+    <div class="brand">
+      <h1 class="brand-title">
+        <a href="index.html" class="brand-link" aria-label="Accueil Pixel Flow">
+          <img src="p.png" alt="Pixel Flow" class="logo" loading="lazy">
+        </a>
+      </h1>
+    </div>
+    <ul class="nav-links">
+      <li><a href="index.html">Accueil</a></li>
+      <li><a href="services.html">Nos Services</a></li>
+      <li><a href="about.html">À propos</a></li>
+      <li><a href="rdv.html" class="active btn">Prendre RDV</a></li>
+    </ul>
+  </nav>
+  <div class="hero-content">
+    <h2>Prendre RDV</h2>
+    <p>Remplissez le formulaire ci‑dessous et nous revenons vers vous sous 48h.</p>
+  </div>
+</header>
+<main>
+<section class="contact container">
+  <form id="rdv-form" data-mail="pixelflow255[at]gmail[dot]com" action="#" method="POST">
+    <input type="hidden" name="_subject" value="Demande RDV — Pixel Flow">
+    <input type="hidden" name="_captcha" value="false">
+    <input type="text" name="_honey" style="display:none !important">
+
+    <div class="form-group">
+      <label for="name">Nom</label>
+      <input id="name" name="name" type="text" placeholder="Votre nom" required>
+    </div>
+    <div class="form-group">
+      <label for="email">Email</label>
+      <input id="email" name="email" type="email" placeholder="Votre email" required>
+    </div>
+    <div class="form-row">
+      <div class="form-group" style="flex:0 0 160px;">
+        <label for="country_code">Indicatif</label>
+        <div class="country-select-wrap">
+          <select id="country_code" name="country_code" class="country-select" aria-label="Indicatif pays">
+            <option value="+33" data-flag="🇫🇷" selected>🇫🇷 France (+33)</option>
+            <option value="+1" data-flag="🇺🇸">🇺🇸 United States (+1)</option>
+            <option value="+44" data-flag="🇬🇧">🇬🇧 United Kingdom (+44)</option>
+            <option value="+49" data-flag="🇩🇪">🇩🇪 Germany (+49)</option>
+            <option value="+212" data-flag="🇲🇦">🇲🇦 Morocco (+212)</option>
+            <option value="+221" data-flag="🇸🇳">🇸🇳 Senegal (+221)</option>
+            <option value="+229" data-flag="🇧🇯">🇧🇯 Benin (+229)</option>
+            <option value="+225" data-flag="🇨🇮">🇨🇮 Côte d'Ivoire (+225)</option>
+            <option value="+216" data-flag="🇹🇳">🇹🇳 Tunisia (+216)</option>
+            <option value="+7" data-flag="🇷🇺">🇷🇺 Russia (+7)</option>
+            <option value="+91" data-flag="🇮🇳">🇮🇳 India (+91)</option>
+            <option value="+86" data-flag="🇨🇳">🇨🇳 China (+86)</option>
+            <option value="+81" data-flag="🇯🇵">🇯🇵 Japan (+81)</option>
+            <option value="+61" data-flag="🇦🇺">🇦🇺 Australia (+61)</option>
+            <option value="+55" data-flag="🇧🇷">🇧🇷 Brazil (+55)</option>
+            <option value="+27" data-flag="🇿🇦">🇿🇦 South Africa (+27)</option>
+          </select>
+          <span class="selected-flag" id="selectedFlag">🇫🇷</span>
+        </div>
+      </div>
+      <div class="form-group" style="flex:1;">
+        <label for="phone">Téléphone</label>
+        <input id="phone" name="phone" type="tel" placeholder="Ex: 6 12 34 56 78">
+      </div>
+    </div>
+
+    <input type="hidden" name="full_phone" id="full_phone">
+
+    <div class="form-group">
+      <label>Choisissez une date & un créneau</label>
+      <div class="booking-calendar" id="bookingCalendar">
+        <div class="days-grid" id="daysGrid" aria-label="Sélection de date"></div>
+        <div class="times-grid" id="timesGrid" aria-label="Sélection d\'horaire"></div>
+        <input type="hidden" id="selected_date" name="selected_date">
+        <input type="hidden" id="selected_time" name="selected_time">
+      </div>
+    </div>
+
+    <div class="form-result" aria-live="polite"></div>
+
+    <script>
+      (function(){
+        // Update flag preview
+        var sel = document.getElementById('country_code');
+        var flag = document.getElementById('selectedFlag');
+        function updateFlag(){ var opt = sel.options[sel.selectedIndex]; flag.textContent = opt.getAttribute('data-flag') || '🏳️'; }
+        sel.addEventListener('change', updateFlag);
+        updateFlag();
+
+        // booking calendar: next 14 days
+        var daysGrid = document.getElementById('daysGrid');
+        var timesGrid = document.getElementById('timesGrid');
+        var selectedDateInput = document.getElementById('selected_date');
+        var selectedTimeInput = document.getElementById('selected_time');
+
+        function formatDate(d){ return d.toISOString().slice(0,10); }
+        function dayName(d){ return d.toLocaleDateString('fr-FR',{weekday:'short'}); }
+        function dayNum(d){ return d.getDate(); }
+
+        var slots = ['09:00','11:00','14:00','16:00','18:00'];
+
+        var days = [];
+        for(var i=0;i<14;i++){ var d = new Date(); d.setDate(d.getDate()+i); days.push(d); }
+
+        days.forEach(function(d){
+          var btn = document.createElement('button');
+          btn.type='button';
+          btn.className='day available';
+          btn.setAttribute('data-date', formatDate(d));
+          btn.innerHTML = '<div class="day-name">'+dayName(d)+'</div><div class="day-num">'+dayNum(d)+'</div>';
+          btn.addEventListener('click', function(){
+            // select day
+            document.querySelectorAll('#daysGrid .day').forEach(function(x){ x.classList.remove('selected'); });
+            this.classList.add('selected');
+            selectedDateInput.value = this.getAttribute('data-date');
+            populateTimes();
+          });
+          daysGrid.appendChild(btn);
+        });
+
+        function populateTimes(){
+          timesGrid.innerHTML='';
+          slots.forEach(function(t){
+            var b = document.createElement('button'); b.type='button'; b.className='timeslot'; b.textContent = t;
+            b.addEventListener('click', function(){ document.querySelectorAll('.timeslot').forEach(function(x){x.classList.remove('selected');}); this.classList.add('selected'); selectedTimeInput.value = this.textContent; });
+            timesGrid.appendChild(b);
+          });
+        }
+
+        // set rdv form action from data-mail (obfuscated) and add throttle
+        var rdvForm = document.getElementById('rdv-form');
+        function canSubmitR(key, cooldown){ cooldown = cooldown||30; var k='pf_last_submit_'+key; var last = parseInt(localStorage.getItem(k)||'0',10); var now=Date.now(); if(now-last < cooldown*1000) return false; localStorage.setItem(k,String(now)); return true; }
+        if(rdvForm){
+          if(rdvForm.dataset && rdvForm.dataset.mail){ var mail = rdvForm.dataset.mail.replace(/\[at\]/g,'@').replace(/\[dot\]/g,'.'); rdvForm.action = 'https://formsubmit.co/ajax/' + mail; }
+          rdvForm.addEventListener('submit', function(e){
+            e.preventDefault();
+            var result = rdvForm.querySelector('.form-result'); result.textContent = ''; result.classList.remove('success','error','loading');
+
+            // require booking
+            if(!selectedDateInput.value || !selectedTimeInput.value){
+              result.textContent = 'Merci de sélectionner une date et un créneau.'; result.classList.add('error'); return;
+            }
+
+            // populate full_phone
+            var hidden = document.getElementById('full_phone');
+            var phone = rdvForm.querySelector('#phone');
+            if(sel && phone && hidden){ hidden.value = sel.value + phone.value.replace(/\D+/g,''); }
+
+            // basic validation
+            if(!rdvForm.querySelector('#name').value || !rdvForm.querySelector('#email').value){
+              result.textContent = 'Veuillez compléter les champs requis.'; result.classList.add('error'); return;
+            }
+
+            if(!canSubmitR('rdv',30)){ result.textContent = 'Attendez quelques secondes avant de renvoyer.'; result.classList.add('error'); return; }
+
+            var submitBtn = rdvForm.querySelector('button[type="submit"]') || rdvForm.querySelector('.btn-primary');
+            if(submitBtn){ submitBtn.disabled = true; }
+
+            // send
+            result.textContent = 'Envoi en cours…'; result.classList.add('loading');
+            var fd = new FormData(rdvForm);
+            fetch(rdvForm.action, { method: 'POST', body: fd, headers: { 'Accept': 'application/json' } })
+              .then(function(resp){ if(!resp.ok) throw resp; return resp.json(); })
+              .then(function(json){
+                result.textContent = 'Merci ! Votre RDV a été demandé. Nous vous confirmons sous 48h.'; result.classList.remove('loading'); result.classList.add('success');
+                rdvForm.reset(); document.getElementById('selected_date').value=''; document.getElementById('selected_time').value=''; document.querySelectorAll('.day.selected,.timeslot.selected').forEach(function(x){ x.classList.remove('selected'); });
+                setTimeout(function(){ result.textContent = ''; result.classList.remove('success'); }, 7000);
+              })
+              .catch(function(err){
+                result.textContent = 'Une erreur est survenue. Réessayez ou envoyez un email à pixelflow255@gmail.com'; result.classList.remove('loading'); result.classList.add('error');
+              })
+              .finally(function(){ if(submitBtn){ setTimeout(function(){ submitBtn.disabled = false; }, 30000); } });
+          });
+        }
+      })();
+    </script>
+    <div class="form-group">
+      <label for="message">Message</label>
+      <textarea id="message" name="message" placeholder="Décrivez votre projet" required></textarea>
+    </div>
+    <button type="submit" class="btn-primary">Demander un RDV</button>
+  </form>
+</section>
+
+<footer class="site-footer">
+  <div class="container">
+    <p>&copy; 2026 Pixel Flow  Tous droits réservés.</p>
+  </div>
+</footer>
+</body>
+</html>

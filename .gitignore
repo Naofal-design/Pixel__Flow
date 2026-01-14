@@ -1,0 +1,16 @@
+.DS_Store
+node_modules/
+.env
+*.log
+*.tmp
+.vscode/
+.idea/
+__pycache__/
+*.pyc
+*.pyo
+/dist/
+/.cache/
+.bundle/
+*.zip
+*.tar.gz
+Thumbs.db
